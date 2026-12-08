@@ -346,8 +346,8 @@ function tripCard(trip, index) {
         </span>
         <span class="trip-indicator">${first ? `<span class="time-type ${live ? 'live' : ''}">${live ? t('realtime') : t('scheduled')}</span>` : ''}${icon('down', 16)}</span>
       </div>
+      ${first ? `<a class="quick-navigate" target="_blank" rel="noopener noreferrer" href="${boardingNavigation}">${icon('arrow', 17)}<span>${escape(t('walkToFirstStop'))}<strong>${escape(boardingStop)}</strong></span><small>${escape(t('navigationTitle'))}</small></a>` : ''}
     </summary>
-    ${first ? `<a class="quick-navigate" target="_blank" rel="noopener noreferrer" href="${boardingNavigation}">${icon('arrow', 17)}<span>${escape(t('walkToFirstStop'))}<strong>${escape(boardingStop)}</strong></span><small>${escape(t('navigationTitle'))}</small></a>` : ''}
     <div class="trip-detail"><ol>${tripSteps(trip)}</ol>
       <button class="chip map-button" data-map="${index}">${icon('map', 18)} ${escape(t('mapButton'))}</button>
     </div>
@@ -370,6 +370,7 @@ function renderTrips(trips) {
   renderedTrips = trips;
   $('trips').innerHTML = trips.map(tripCard).join('');
   $('trips').querySelectorAll('details').forEach((node, index) => {
+    node.querySelector('.quick-navigate')?.addEventListener('click', (event) => event.stopPropagation());
     node.ontoggle = () => {
       if (!node.isConnected) return;
       const key = tripKey(trips[index]);
