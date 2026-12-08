@@ -32,9 +32,9 @@ const escapeHtml = (value = '') => String(value).replace(/[&<>"']/g, (char) =>
 
 export function drawMap(element, trip, status, language = 'fr') {
   const words = {
-    fr: { boarding: 'Montée', arrival: 'Arrivée', stop: 'Arrêt', live: 'Position transmise', estimated: 'Estimation d’après l’horaire', noPosition: 'Position du bus indisponible pour ce trajet.', loading: 'Recherche de la position du bus…', updated: 'Mise à jour', route: 'Ligne', selected: 'Trajet choisi', fullLine: 'Ligne complète' },
-    en: { boarding: 'Boarding', arrival: 'Arrival', stop: 'Stop', live: 'Reported position', estimated: 'Estimated from timetable', noPosition: 'Bus position unavailable for this trip.', loading: 'Looking for the bus position…', updated: 'Updated', route: 'Line', selected: 'Selected journey', fullLine: 'Full line' },
-    no: { boarding: 'Påstigning', arrival: 'Ankomst', stop: 'Holdeplass', live: 'Rapportert posisjon', estimated: 'Estimert fra rutetabell', noPosition: 'Bussposisjon er ikke tilgjengelig for denne reisen.', loading: 'Søker etter bussens posisjon…', updated: 'Oppdatert', route: 'Linje', selected: 'Valgt reise', fullLine: 'Hele linjen' },
+    fr: { boarding: 'Montée', arrival: 'Arrivée', stop: 'Arrêt', live: 'Position transmise', estimated: 'Estimation d’après l’horaire', upcoming: 'Prochain point prévu : {stop} à {time}', noPosition: 'Position du bus indisponible pour ce trajet.', loading: 'Recherche de la position du bus…', updated: 'Mise à jour', route: 'Ligne', selected: 'Trajet choisi', fullLine: 'Ligne complète' },
+    en: { boarding: 'Boarding', arrival: 'Arrival', stop: 'Stop', live: 'Reported position', estimated: 'Estimated from timetable', upcoming: 'Next scheduled point: {stop} at {time}', noPosition: 'Bus position unavailable for this trip.', loading: 'Looking for the bus position…', updated: 'Updated', route: 'Line', selected: 'Selected journey', fullLine: 'Full line' },
+    no: { boarding: 'Påstigning', arrival: 'Ankomst', stop: 'Holdeplass', live: 'Rapportert posisjon', estimated: 'Estimert fra rutetabell', upcoming: 'Neste planlagte punkt: {stop} kl. {time}', noPosition: 'Bussposisjon er ikke tilgjengelig for denne reisen.', loading: 'Søker etter bussens posisjon…', updated: 'Oppdatert', route: 'Linje', selected: 'Valgt reise', fullLine: 'Hele linjen' },
   }[language] ?? words.fr;
   const map = L.map(element, { scrollWheelZoom: false });
   const tiles = L.tileLayer(import.meta.env.VITE_MAP_TILES || 'https://tile.openstreetmap.org/{z}/{x}/{y}.png', {
@@ -126,6 +126,22 @@ export function drawMap(element, trip, status, language = 'fr') {
       const [latitude, longitude] = routePointBetween(path, from, to, ratio);
       return { latitude, longitude };
     }
+    const firstCall = ordered[0];
+    const firstTime = firstCall && [timestamp(firstCall, 'Arrival'), timestamp(firstCall, 'Departure')]
+      .filter(Number.isFinite).sort((a, b) => a - b)[0];
+    if (firstCall && Number.isFinite(firstTime) && now < firstTime) {
+      return {
+        latitude: firstCall.quay.latitude,
+        longitude: firstCall.quay.longitude,
+        upcomingCall: {
+          stop: firstCall.quay.name || words.stop,
+          time: new Date(firstTime).toLocaleTimeString(
+            { fr: 'fr-FR', en: 'en-GB', no: 'nb-NO' }[language] ?? 'fr-FR',
+            { timeZone: 'Europe/Oslo', hour: '2-digit', minute: '2-digit' },
+          ),
+        },
+      };
+    }
     return null;
   };
   const addStop = (place, label, color) => {
@@ -207,6 +223,7 @@ export function drawMap(element, trip, status, language = 'fr') {
         direction: leg.fromEstimatedCall?.destinationDisplay?.frontText,
         monitored: false,
         estimatedFromTimetable: true,
+        upcomingCall: estimate.upcomingCall,
       }] : [];
     }))
       .then((results) => {
@@ -227,6 +244,9 @@ export function drawMap(element, trip, status, language = 'fr') {
             { timeZone: 'Europe/Oslo', hour: '2-digit', minute: '2-digit' },
           ) : '';
           const positionLabel = vehicle.estimatedFromTimetable || vehicle.monitored === false ? words.estimated : words.live;
+          const scheduledPoint = vehicle.upcomingCall
+            ? words.upcoming.replace('{stop}', escapeHtml(vehicle.upcomingCall.stop)).replace('{time}', escapeHtml(vehicle.upcomingCall.time))
+            : '';
           const icon = L.divIcon({
             className: 'bus-map-marker',
             html: `<span class="bus-map-pin" style="background:${color}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 16V6.5C5 4.5 7 3 12 3s7 1.5 7 3.5V16M5 10h14M7 16v2m10-2v2M8 20h.01M16 20h.01M5 16h14"/></svg>${line ? `<b style="color:${color}">${escapeHtml(line)}</b>` : ''}</span>`,
@@ -237,14 +257,18 @@ export function drawMap(element, trip, status, language = 'fr') {
             `<strong>${escapeHtml(line ? `${words.route} ${line}` : words.route)}</strong>`,
             vehicle.direction ? escapeHtml(vehicle.direction) : '',
             `<span>${escapeHtml(positionLabel)}</span>`,
+            scheduledPoint ? `<span>${scheduledPoint}</span>` : '',
             freshness ? `<small>${escapeHtml(words.updated)} ${escapeHtml(freshness)}</small>` : '',
           ].filter(Boolean).join('<br>');
           marker.bindPopup(details);
           bounds.extend(location);
         });
         map.fitBounds(bounds, { maxZoom: 16, padding: [22, 22] });
-        status.textContent = vehicles.some((vehicle) => vehicle.estimatedFromTimetable || vehicle.monitored === false)
-          ? words.estimated : '';
+        const upcomingVehicle = vehicles.find((vehicle) => vehicle.upcomingCall);
+        status.textContent = upcomingVehicle
+          ? words.upcoming.replace('{stop}', upcomingVehicle.upcomingCall.stop).replace('{time}', upcomingVehicle.upcomingCall.time)
+          : vehicles.some((vehicle) => vehicle.estimatedFromTimetable || vehicle.monitored === false)
+            ? words.estimated : '';
         status.dataset.kind = '';
       });
   } else if (status.dataset.kind !== 'tile') status.textContent = '';
