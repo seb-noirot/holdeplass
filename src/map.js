@@ -45,19 +45,17 @@ export function drawMap(element, trip, status) {
     const coordinates = (place) => [place.latitude, place.longitude];
     const start = coordinates(leg.fromPlace);
     const end = coordinates(leg.toPlace);
+    if (leg.ride) {
+      bounds.extend(start);
+      return;
+    }
     const path = leg.pointsOnLink?.points ? decodePath(leg.pointsOnLink.points) : [];
     if (path.length > 1) {
-      const line = L.polyline(path, { color: leg.ride ? '#174637' : '#866400', weight: 5, dashArray: leg.ride ? undefined : '5 8' }).addTo(map);
+      const line = L.polyline(path, { color: '#866400', weight: 5, dashArray: '5 8' }).addTo(map);
       bounds.extend(line.getBounds());
     }
     bounds.extend(start);
     bounds.extend(end);
-    if (leg.ride) {
-      const label = document.createElement('span');
-      const stop = leg.fromPlace.quay?.stopPlace?.name ?? leg.fromPlace.name;
-      label.textContent = [stop, leg.fromPlace.quay?.publicCode].filter(Boolean).join(' · ');
-      L.circleMarker(start, { radius: 6, color: '#174637', fillColor: '#edc861', fillOpacity: 1 }).addTo(map).bindTooltip(label);
-    }
   });
   const firstStop = firstRideIndex >= 0 ? trip.legs[firstRideIndex].fromPlace : trip.legs.at(-1).toPlace;
   L.circleMarker([firstStop.latitude, firstStop.longitude], { radius: 8, color: '#17251f', fillColor: '#edc861', fillOpacity: 1 })
