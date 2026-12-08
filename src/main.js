@@ -2,13 +2,22 @@ import './style.css';
 import { CENTRE, SUGGESTIONS, findTrips, searchPlaces } from './entur.js';
 import { icon } from './icons.js';
 
+const translations = {
+  fr: { journey:'Itinéraire', where:'On va où ?', origin:'Départ', destination:'Destination', chooseOrigin:'Choisir un départ', favorites:'Favoris', edit:'Modifier', add:'Ajouter', upcoming:'Prochains trajets', refresh:'Actualiser les trajets', data:'Données', timeZone:'Heure de Trondheim', install:'Installer l’application', allowPosition:'Utiliser ma position', start:'Point de départ', addFavorite:'Ajouter un favori', chooseDestinationTitle:'Destination', search:'Adresse ou arrêt', searchBusy:'Recherche…', noPlace:'Aucun lieu trouvé.', searchFailed:'Recherche indisponible. Réessaie dans un instant.', save:'Enregistrer', editFavorite:'Modifier le favori', saveFavorite:'Enregistrer le favori', favoriteName:'Nom du favori', home:'Maison', work:'Boulot', delete:'Supprimer', favoritesTitle:'Mes favoris', chooseRoute:'Choisis un départ et une destination différents.', searchingTrips:'Recherche des prochains trajets…', noTransit:'Aucun transport proposé. Itinéraire à pied disponible.', noTrips:'Aucun trajet trouvé dans les 90 prochaines minutes.', offline:'Tu es hors ligne. Une connexion est nécessaire pour afficher les horaires.', unavailable:'Entur est momentanément indisponible. Réessaie.', past:'Départ prévu passé', now:'Partir maintenant', departArrive:'Départ · Arrivée', realtime:'Temps réel', scheduled:'Planifié', walking:'À pied', atStop:'À l’arrêt', mapTitle:'Carte du trajet', mapUnavailable:'Carte indisponible.', mapWarning:'Le fond de carte peut être partiellement indisponible.', mapButton:'Voir sur la carte', navigateStop:'Aller à l’arrêt', navigateDestination:'Continuer vers la destination', locationSearching:'Recherche de ta position…', locationDenied:'Position non autorisée. Choisis un départ.', locationMissing:'Position introuvable. Choisis un départ.', positionUnavailable:'Position indisponible. Choisis un départ.', saveFailed:'Enregistrement impossible sur cet appareil.', nameRequired:'Indique un nom pour ce favori.', lang:'Langue', searchDestination:'Adresse ou arrêt', routeUpdated:'Mis à jour à {time}', walkingDuration:'{minutes} min de marche', bus:'Bus', coach:'Car', tram:'Tram', train:'Train', metro:'Métro', water:'Bateau', transport:'Transport', stop:'Monter à', alight:'Descendre à', direction:'direction', walk:'min à pied', leave:'Partir dans {minutes} min', hintName:'Maison, Boulot…' },
+  en: { journey:'Journey', where:'Where to?', origin:'From', destination:'To', chooseOrigin:'Choose a starting point', favorites:'Favorites', edit:'Edit', add:'Add', upcoming:'Next departures', refresh:'Refresh departures', data:'Data', timeZone:'Trondheim local time', install:'Install app', allowPosition:'Use my location', start:'Starting point', addFavorite:'Add a favorite', chooseDestinationTitle:'Destination', search:'Address or stop', searchBusy:'Searching…', noPlace:'No places found.', searchFailed:'Search is unavailable. Try again shortly.', save:'Save', editFavorite:'Edit favorite', saveFavorite:'Save favorite', favoriteName:'Favorite name', home:'Home', work:'Work', delete:'Delete', favoritesTitle:'My favorites', chooseRoute:'Choose different start and destination points.', searchingTrips:'Finding upcoming departures…', noTransit:'No transit option found. A walking route is available.', noTrips:'No routes found in the next 90 minutes.', offline:'You’re offline. Connect to see departure times.', unavailable:'Entur is temporarily unavailable. Try refreshing.', past:'Scheduled departure has passed', now:'Leave now', departArrive:'Depart · Arrive', realtime:'Real time', scheduled:'Scheduled', walking:'Walk', atStop:'At the stop', mapTitle:'Route map', mapUnavailable:'Map unavailable.', mapWarning:'The map background may be partially unavailable.', mapButton:'Show map', navigateStop:'Navigate to stop', navigateDestination:'Continue to destination', locationSearching:'Finding your location…', locationDenied:'Location access denied. Choose a starting point.', locationMissing:'Could not find your location. Choose a starting point.', positionUnavailable:'Location unavailable. Choose a starting point.', saveFailed:'Could not save on this device.', nameRequired:'Enter a name for this favorite.', lang:'Language', searchDestination:'Address or stop', routeUpdated:'Updated at {time}', walkingDuration:'{minutes} min walk', bus:'Bus', coach:'Coach', tram:'Tram', train:'Train', metro:'Metro', water:'Ferry', transport:'Transit', stop:'Board at', alight:'Get off at', direction:'towards', walk:'min walk', leave:'Leave in {minutes} min', hintName:'Home, Work…' },
+  no: { journey:'Reise', where:'Hvor skal du?', origin:'Fra', destination:'Til', chooseOrigin:'Velg startsted', favorites:'Favoritter', edit:'Rediger', add:'Legg til', upcoming:'Neste avganger', refresh:'Oppdater avganger', data:'Data', timeZone:'Lokal tid i Trondheim', install:'Installer appen', allowPosition:'Bruk min posisjon', start:'Startsted', addFavorite:'Legg til favoritt', chooseDestinationTitle:'Destinasjon', search:'Adresse eller holdeplass', searchBusy:'Søker…', noPlace:'Ingen steder funnet.', searchFailed:'Søket er utilgjengelig. Prøv igjen.', save:'Lagre', editFavorite:'Rediger favoritt', saveFavorite:'Lagre favoritt', favoriteName:'Navn på favoritt', home:'Hjem', work:'Jobb', delete:'Slett', favoritesTitle:'Mine favoritter', chooseRoute:'Velg forskjellige start- og destinasjonssteder.', searchingTrips:'Søker etter avganger…', noTransit:'Ingen kollektivrute funnet. En gå-rute er tilgjengelig.', noTrips:'Ingen reiser funnet de neste 90 minuttene.', offline:'Du er frakoblet. Koble til internett for å se avgangstider.', unavailable:'Entur er midlertidig utilgjengelig. Prøv å oppdatere.', past:'Planlagt avgang har passert', now:'Gå nå', departArrive:'Avgang · Ankomst', realtime:'Sanntid', scheduled:'Rutetid', walking:'Til fots', atStop:'Ved holdeplassen', mapTitle:'Reisekart', mapUnavailable:'Kart utilgjengelig.', mapWarning:'Kartbakgrunnen kan være delvis utilgjengelig.', mapButton:'Vis kart', navigateStop:'Naviger til holdeplassen', navigateDestination:'Fortsett til destinasjonen', locationSearching:'Finner posisjonen din…', locationDenied:'Posisjon er ikke tillatt. Velg startsted.', locationMissing:'Fant ikke posisjonen din. Velg startsted.', positionUnavailable:'Posisjon er utilgjengelig. Velg startsted.', saveFailed:'Kunne ikke lagre på denne enheten.', nameRequired:'Skriv inn et navn på favoritten.', lang:'Språk', searchDestination:'Adresse eller holdeplass', routeUpdated:'Oppdatert kl. {time}', walkingDuration:'{minutes} min gange', bus:'Buss', coach:'Ekspressbuss', tram:'Trikk', train:'Tog', metro:'T-bane', water:'Båt', transport:'Transport', stop:'Gå på ved', alight:'Gå av ved', direction:'mot', walk:'min gange', leave:'Gå om {minutes} min', hintName:'Hjem, Jobb…' },
+};
+const languageKey = 'holdeplass.language.v1';
+let language = (() => { try { const value = localStorage.getItem(languageKey); return value in translations ? value : 'fr'; } catch { return 'fr'; } })();
+const t = (key, values = {}) => Object.entries(values).reduce((text, [name, value]) => text.replace(`{${name}}`, String(value)), translations[language][key] ?? translations.fr[key] ?? key);
+
 const $ = (id) => document.getElementById(id);
 const escape = (text = '') => String(text).replace(/[&<>"']/g, (char) =>
   ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[char]);
-const clock = new Intl.DateTimeFormat('fr-FR', {
-  timeZone: 'Europe/Oslo', hour: '2-digit', minute: '2-digit', hourCycle: 'h23',
-});
-const day = new Intl.DateTimeFormat('fr-FR', { timeZone: 'Europe/Oslo', day: 'numeric', month: 'short' });
+let clock;
+let day;
+function setFormatters(){const locale={fr:'fr-FR',en:'en-GB',no:'nb-NO'}[language];clock=new Intl.DateTimeFormat(locale,{timeZone:'Europe/Oslo',hour:'2-digit',minute:'2-digit',hourCycle:'h23'});day=new Intl.DateTimeFormat(locale,{timeZone:'Europe/Oslo',day:'numeric',month:'short'});}
+setFormatters();
 const time = (value) => clock.format(new Date(value));
 const minutes = (seconds) => Math.ceil(seconds / 60);
 const eta = (value) => Math.max(0, Math.ceil((Date.parse(value) - Date.now()) / 60000));
@@ -17,7 +26,7 @@ const samePlace = (a, b) => a && b && positionKey(a) === positionKey(b);
 const boardName = (place) => {
   const name = place.quay?.stopPlace?.name || place.name;
   const code = place.quay?.publicCode;
-  return code && code !== name ? `${name} · quai ${code}` : name;
+  return code && code !== name ? `${name} · ${language==='no'?'plattform':language==='en'?'platform':'quai'} ${code}` : name;
 };
 
 const storageKey = 'holdeplass.favorites.v1';
@@ -59,19 +68,20 @@ function renderPlaces() {
   const field = (symbol, label, value, placeholder) =>
     `${icon(symbol, 21)}<span><small>${label}</small><strong>${escape(value || placeholder)}</strong></span>`;
   const favorite = favorites.find((item) => samePlace(item.place, destination));
-  $('pick-origin').innerHTML = field(origin?.gps ? 'gps' : 'origin', 'Départ', origin?.name, 'Choisir un départ');
-  $('pick-destination').innerHTML = field('pin', 'Destination', favorite?.label ?? destination?.name, 'Adresse ou arrêt');
+  $('pick-origin').innerHTML = field(origin?.gps ? 'gps' : 'origin', t('origin'), origin?.name, t('chooseOrigin'));
+  $('pick-destination').innerHTML = field('pin', t('destination'), favorite?.label ?? destination?.name, t('search'));
   $('save-destination').hidden = !destination;
   $('save-destination').classList.toggle('saved', Boolean(favorite));
   const saveLabel = favorite ? 'Modifier ce favori' : 'Enregistrer ce favori';
-  $('save-destination').title = saveLabel;
+  $('save-destination').title = t(favorite ? 'editFavorite' : 'saveFavorite');
   $('save-destination').setAttribute('aria-label', saveLabel);
   $('manage-favorites').hidden = !favorites.length;
+  $('manage-favorites').textContent = t('edit');
   $('favorites').innerHTML = favorites.map(({ id, label, place }) =>
     `<button class="chip" data-favorite="${escape(id)}" aria-pressed="${Boolean(samePlace(place, destination))}">
       ${icon(favoriteIcon(label), 17)}${escape(label)}
     </button>`,
-  ).join('') + `<button class="chip add" id="add-favorite">${icon('plus', 17)} Ajouter</button>`;
+  ).join('') + `<button class="chip add" id="add-favorite">${icon('plus', 17)} ${t('add')}</button>`;
 }
 
 function setOrigin(place) {
@@ -130,9 +140,9 @@ $('close-sheet').onclick = () => sheet.close();
 function choosePlace(kind) {
   const isOrigin = kind === 'origin';
   const isFavorite = kind === 'favorite';
-  showSheet(isOrigin ? 'Point de départ' : isFavorite ? 'Ajouter un favori' : 'Destination', `
+  showSheet(isOrigin ? t('start') : isFavorite ? t('addFavorite') : t('chooseDestinationTitle'), `
     <label class="search-field" for="place-search">${icon('search')}
-      <input id="place-search" type="search" aria-label="Adresse ou arrêt" placeholder="Adresse ou arrêt" autocomplete="off" maxlength="120">
+      <input id="place-search" type="search" aria-label="${escape(t('search'))}" placeholder="${escape(t('search'))}" autocomplete="off" maxlength="120">
     </label>
     <p class="sheet-message" id="search-status" role="status"></p>
     <div class="place-list" id="place-list"></div>`);
@@ -180,17 +190,17 @@ function choosePlace(kind) {
       return;
     }
     showPlaces([]);
-    status.textContent = 'Recherche…';
+    status.textContent = t('searchBusy');
     debounce = setTimeout(async () => {
       const request = new AbortController();
       searchRequest = request;
       try {
         const results = await searchPlaces(query, request.signal);
         if (request.signal.aborted) return;
-        status.textContent = results.length ? '' : 'Aucun lieu trouvé.';
+        status.textContent = results.length ? '' : t('noPlace');
         showPlaces(results);
       } catch {
-        if (!request.signal.aborted) status.textContent = 'Recherche indisponible. Réessaie dans un instant.';
+        if (!request.signal.aborted) status.textContent = t('searchFailed');
       }
     }, 300);
   };
@@ -214,11 +224,11 @@ function persistFavorites(next, errorNode) {
 }
 
 function editFavorite(place, existing = favorites.find((item) => samePlace(item.place, place))) {
-  showSheet(existing ? 'Modifier le favori' : 'Enregistrer le favori', `
+  showSheet(existing ? t('editFavorite') : t('saveFavorite'), `
     <p class="favorite-address">${icon('pin', 18)} ${escape(place.detail ?? place.name)}</p>
     <form id="favorite-form">
-      <label for="favorite-name">Nom du favori</label>
-      <input id="favorite-name" name="name" placeholder="Maison, Boulot…" maxlength="38" required value="${escape(existing?.label ?? '')}">
+      <label for="favorite-name">${escape(t('favoriteName'))}</label>
+      <input id="favorite-name" name="name" placeholder="${escape(t('hintName'))}" maxlength="38" required value="${escape(existing?.label ?? '')}">
       <div class="name-shortcuts">
         <button type="button" class="chip" data-label="Maison">${icon('home', 17)} Maison</button>
         <button type="button" class="chip" data-label="Boulot">${icon('work', 17)} Boulot</button>
@@ -270,14 +280,14 @@ function manageFavorites() {
 }
 
 const vehicle = (mode) => ({
-  bus: ['bus', 'Bus'], coach: ['bus', 'Car'], tram: ['train', 'Tram'],
-  rail: ['train', 'Train'], metro: ['train', 'Métro'], water: ['water', 'Bateau'],
-})[mode.toLowerCase()] ?? ['bus', 'Transport'];
+  bus: ['bus', t('bus')], coach: ['bus', t('coach')], tram: ['train', t('tram')],
+  rail: ['train', t('train')], metro: ['train', t('metro')], water: ['water', t('water')],
+})[mode.toLowerCase()] ?? ['bus', t('transport')];
 const walking = (leg) => minutes(leg.duration);
 const rideStart = (trip) => trip.legs.find((leg) => leg.ride)?.expectedStartTime;
 const tripKey = (trip) => trip.legs.filter((leg) => leg.ride)
   .map((leg) => `${leg.line?.publicCode}|${leg.fromPlace.quay?.id}|${leg.aimedStartTime}`).join(';') || 'walk';
-const formatWalk = (value) => value ? `${value} min à pied` : 'À l’arrêt';
+const formatWalk = (value) => value ? `${value} ${t('walk')}` : t('atStop');
 
 function tripSteps(trip) {
   return trip.legs.map((leg, index) => {
@@ -290,10 +300,13 @@ function tripSteps(trip) {
     }
     const [symbol, mode] = vehicle(leg.mode);
     const direction = leg.fromEstimatedCall?.destinationDisplay?.frontText;
+    const stopCoordinates = `${leg.fromPlace.latitude},${leg.fromPlace.longitude}`;
+    const navigation = `https://www.google.com/maps/dir/?api=1&destination=${encodeURIComponent(stopCoordinates)}&travelmode=walking&dir_action=navigate`;
     return `<li><span class="step-icon transit">${icon(symbol, 18)}</span><div>
       <strong>${mode} ${escape(leg.line?.publicCode ?? '')}${direction ? ` · direction ${escape(direction)}` : ''}</strong>
       <small>${time(leg.expectedStartTime)} · Monter à ${escape(boardName(leg.fromPlace))}</small>
       <small>${time(leg.expectedEndTime)} · Descendre à ${escape(boardName(leg.toPlace))}</small>
+      ${index === trip.legs.findIndex((item) => item.ride) ? `<a class="navigation-link" target="_blank" rel="noopener noreferrer" href="${navigation}">${icon('arrow', 15)} ${escape(t('navigateStop'))}</a>` : ''}
     </div></li>`;
   }).join('');
 }
@@ -335,7 +348,8 @@ function tripCard(trip, index) {
       </div>
     </summary>
     <div class="trip-detail"><ol>${tripSteps(trip)}</ol>
-      <button class="chip map-button" data-map="${index}">${icon('map', 18)} Voir sur la carte</button>
+      <div class="detail-actions"><button class="chip map-button" data-map="${index}">${icon('map', 18)} Voir sur la carte</button>
+      <a class="chip navigation-link" target="_blank" rel="noopener noreferrer" href="https://www.google.com/maps/dir/?api=1&destination=${encodeURIComponent(`${destination.lat},${destination.lon}`)}&travelmode=walking&dir_action=navigate">${icon('arrow', 16)} ${escape(t('navigateDestination'))}</a></div>
     </div>
   </details>`;
 }
@@ -392,15 +406,15 @@ async function loadTrips({ background = false } = {}) {
     activeTrips = [...transit, ...(walk ? [walk] : [])];
     updatedAt = new Date();
     if (!background || !$('trips').contains(document.activeElement)) renderTrips(activeTrips);
-    $('result-status').textContent = transit.length ? `Mis à jour à ${time(updatedAt)}`
-      : walk ? 'Aucun transport proposé pour ce trajet. Itinéraire à pied disponible.'
-        : 'Aucun trajet trouvé dans les 90 prochaines minutes.';
+    $('result-status').textContent = transit.length ? t('routeUpdated', { time: time(updatedAt) })
+      : walk ? t('noTransit')
+        : t('noTrips');
   } catch {
     if (request.signal.aborted) return;
     $('result-status').textContent = background && activeTrips.length
       ? `Actualisation indisponible · horaires reçus à ${time(updatedAt)}`
-      : navigator.onLine ? 'Entur est momentanément indisponible. Réessaie avec le bouton d’actualisation.'
-        : 'Tu es hors ligne. Une connexion est nécessaire pour afficher les horaires.';
+      : navigator.onLine ? t('unavailable')
+        : t('offline');
   } finally {
     if (tripRequest === request) {
       tripRequest = undefined;
@@ -450,12 +464,38 @@ $('install').onclick = async () => {
   installPrompt = undefined;
   $('install').hidden = true;
 };
+function applyLanguage() {
+  document.documentElement.lang = language === 'no' ? 'nb' : language;
+  $('language').value = language;
+  $('language-label').textContent = t('lang');
+  document.querySelector('.lead h1').innerHTML = `${t('where')}<span>?</span>`;
+  document.querySelector('.journey').setAttribute('aria-label', t('journey'));
+  $('favorite-title').textContent = t('favorites');
+  $('departure-title').textContent = t('upcoming');
+  $('refresh').setAttribute('aria-label', t('refresh'));
+  $('refresh').title = t('refresh');
+  $('gps').setAttribute('aria-label', t('allowPosition'));
+  $('gps').title = t('allowPosition');
+  $('install').setAttribute('aria-label', t('install'));
+  $('install').title = t('install');
+  document.querySelector('footer span:first-child').innerHTML = `${t('data')} <a href="https://entur.no/">Entur</a>`;
+  document.querySelector('footer span:last-child').textContent = t('timeZone');
+  renderPlaces();
+  if (activeTrips.length) renderTrips(activeTrips);
+}
+$('language').onchange = () => {
+  language = $('language').value;
+  try { localStorage.setItem(languageKey, language); } catch {}
+  setFormatters();
+  applyLanguage();
+};
 window.addEventListener('appinstalled', () => { $('install').hidden = true; });
 if ('serviceWorker' in navigator && import.meta.env.PROD) {
   navigator.serviceWorker.register('/sw.js').catch(console.error);
 }
 
 renderPlaces();
+applyLanguage();
 loadTrips();
 if (navigator.permissions && navigator.geolocation) {
   navigator.permissions.query({ name: 'geolocation' }).then(({ state }) => {
