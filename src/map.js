@@ -207,33 +207,47 @@ export function drawMap(element, trip, status, language = 'fr') {
 
   const controller = new AbortController();
   if (rideLegs.length) {
+    const vehicleMarkers = new Map();
+    let requestInFlight = false;
     status.dataset.kind = 'vehicle';
     status.textContent = words.loading;
-    Promise.all(rideLegs.map(async (leg) => {
-      let vehicles = [];
-      try { vehicles = await getVehiclePosition(leg, controller.signal); } catch { /* Use timetable fallback below. */ }
-      const validVehicles = vehicles.filter((vehicle) =>
-        Number.isFinite(vehicle.location?.latitude) && Number.isFinite(vehicle.location?.longitude));
-      if (validVehicles.length) return validVehicles.map((vehicle) => ({ ...vehicle, mapColor: colorForLeg(leg) }));
-      const estimate = estimateFromTimetable(leg);
-      return estimate ? [{
-        location: estimate,
-        line: leg.line,
-        mapColor: colorForLeg(leg),
-        direction: leg.fromEstimatedCall?.destinationDisplay?.frontText,
-        monitored: false,
-        estimatedFromTimetable: true,
-        upcomingCall: estimate.upcomingCall,
-      }] : [];
-    }))
-      .then((results) => {
+    const refreshVehicles = async () => {
+      if (controller.signal.aborted || !element.isConnected || requestInFlight || document.visibilityState === 'hidden') return;
+      requestInFlight = true;
+      try {
+        const results = await Promise.all(rideLegs.map(async (leg, legIndex) => {
+          let vehicles = [];
+          try { vehicles = await getVehiclePosition(leg, controller.signal); } catch { /* Use timetable fallback below. */ }
+          const validVehicles = vehicles.filter((vehicle) =>
+            Number.isFinite(vehicle.location?.latitude) && Number.isFinite(vehicle.location?.longitude));
+          if (validVehicles.length) {
+            return validVehicles.map((vehicle, vehicleIndex) => ({
+              ...vehicle,
+              mapColor: colorForLeg(leg),
+              markerKey: `${legIndex}-${vehicleIndex}`,
+            }));
+          }
+          const estimate = estimateFromTimetable(leg);
+          return estimate ? [{
+            location: estimate,
+            line: leg.line,
+            mapColor: colorForLeg(leg),
+            direction: leg.fromEstimatedCall?.destinationDisplay?.frontText,
+            monitored: false,
+            estimatedFromTimetable: true,
+            upcomingCall: estimate.upcomingCall,
+            markerKey: `${legIndex}-estimate`,
+          }] : [];
+        }));
         if (controller.signal.aborted || !element.isConnected) return;
         const vehicles = results.flat().filter((vehicle) =>
           Number.isFinite(vehicle.location?.latitude) && Number.isFinite(vehicle.location?.longitude));
-        if (!vehicles.length) {
-          status.textContent = words.noPosition;
-          status.dataset.kind = 'vehicle';
-          return;
+        const currentKeys = new Set(vehicles.map((vehicle) => vehicle.markerKey));
+        for (const [key, marker] of vehicleMarkers) {
+          if (!currentKeys.has(key)) {
+            map.removeLayer(marker);
+            vehicleMarkers.delete(key);
+          }
         }
         vehicles.forEach((vehicle) => {
           const line = vehicle.line?.publicCode || vehicle.line?.name || '';
@@ -252,7 +266,6 @@ export function drawMap(element, trip, status, language = 'fr') {
             html: `<span class="bus-map-pin" style="background:${color}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 16V6.5C5 4.5 7 3 12 3s7 1.5 7 3.5V16M5 10h14M7 16v2m10-2v2M8 20h.01M16 20h.01M5 16h14"/></svg>${line ? `<b style="color:${color}">${escapeHtml(line)}</b>` : ''}</span>`,
             iconSize: [42, 42], iconAnchor: [21, 21],
           });
-          const marker = L.marker(location, { icon, zIndexOffset: 500 }).addTo(map);
           const details = [
             `<strong>${escapeHtml(line ? `${words.route} ${line}` : words.route)}</strong>`,
             vehicle.direction ? escapeHtml(vehicle.direction) : '',
@@ -260,17 +273,38 @@ export function drawMap(element, trip, status, language = 'fr') {
             scheduledPoint ? `<span>${scheduledPoint}</span>` : '',
             freshness ? `<small>${escapeHtml(words.updated)} ${escapeHtml(freshness)}</small>` : '',
           ].filter(Boolean).join('<br>');
-          marker.bindPopup(details);
-          bounds.extend(location);
+          let marker = vehicleMarkers.get(vehicle.markerKey);
+          if (marker) {
+            marker.setLatLng(location);
+            marker.setPopupContent(details);
+          } else {
+            marker = L.marker(location, { icon, zIndexOffset: 500 }).addTo(map);
+            marker.bindPopup(details);
+            vehicleMarkers.set(vehicle.markerKey, marker);
+          }
         });
-        map.fitBounds(bounds, { maxZoom: 16, padding: [22, 22] });
         const upcomingVehicle = vehicles.find((vehicle) => vehicle.upcomingCall);
-        status.textContent = upcomingVehicle
-          ? words.upcoming.replace('{stop}', upcomingVehicle.upcomingCall.stop).replace('{time}', upcomingVehicle.upcomingCall.time)
-          : vehicles.some((vehicle) => vehicle.estimatedFromTimetable || vehicle.monitored === false)
-            ? words.estimated : '';
-        status.dataset.kind = '';
-      });
+        status.textContent = !vehicles.length
+          ? words.noPosition
+          : upcomingVehicle
+            ? words.upcoming.replace('{stop}', upcomingVehicle.upcomingCall.stop).replace('{time}', upcomingVehicle.upcomingCall.time)
+            : vehicles.some((vehicle) => vehicle.estimatedFromTimetable || vehicle.monitored === false)
+              ? words.estimated : '';
+        status.dataset.kind = vehicles.length ? '' : 'vehicle';
+      } finally {
+        requestInFlight = false;
+      }
+    };
+    refreshVehicles();
+    const refreshTimer = window.setInterval(refreshVehicles, 15000);
+    const onVisibilityChange = () => {
+      if (document.visibilityState === 'visible') refreshVehicles();
+    };
+    document.addEventListener('visibilitychange', onVisibilityChange);
+    controller.signal.addEventListener('abort', () => {
+      window.clearInterval(refreshTimer);
+      document.removeEventListener('visibilitychange', onVisibilityChange);
+    }, { once: true });
   } else if (status.dataset.kind !== 'tile') status.textContent = '';
   return () => { controller.abort(); map.remove(); };
 }
