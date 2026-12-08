@@ -32,9 +32,9 @@ const escapeHtml = (value = '') => String(value).replace(/[&<>"']/g, (char) =>
 
 export function drawMap(element, trip, status, language = 'fr') {
   const words = {
-    fr: { boarding: 'Montée', arrival: 'Arrivée', stop: 'Arrêt', live: 'Position transmise', estimated: 'Estimation d’après l’horaire', noPosition: 'Position du bus indisponible pour ce trajet.', loading: 'Recherche de la position du bus…', updated: 'Mise à jour', delay: 'Retard', mapRoute: 'Parcours du transport', walkRoute: 'Marche', route: 'Trajet' },
-    en: { boarding: 'Boarding', arrival: 'Arrival', stop: 'Stop', live: 'Reported position', estimated: 'Estimated from timetable', noPosition: 'Bus position unavailable for this trip.', loading: 'Looking for the bus position…', updated: 'Updated', delay: 'Delay', mapRoute: 'Transit route', walkRoute: 'Walk', route: 'Route' },
-    no: { boarding: 'Påstigning', arrival: 'Ankomst', stop: 'Holdeplass', live: 'Rapportert posisjon', estimated: 'Estimert fra rutetabell', noPosition: 'Bussposisjon er ikke tilgjengelig for denne reisen.', loading: 'Søker etter bussens posisjon…', updated: 'Oppdatert', delay: 'Forsinkelse', mapRoute: 'Kollektivrute', walkRoute: 'Gange', route: 'Reise' },
+    fr: { boarding: 'Montée', arrival: 'Arrivée', stop: 'Arrêt', live: 'Position transmise', estimated: 'Estimation d’après l’horaire', noPosition: 'Position du bus indisponible pour ce trajet.', loading: 'Recherche de la position du bus…', updated: 'Mise à jour', route: 'Ligne', selected: 'Trajet choisi', fullLine: 'Ligne complète' },
+    en: { boarding: 'Boarding', arrival: 'Arrival', stop: 'Stop', live: 'Reported position', estimated: 'Estimated from timetable', noPosition: 'Bus position unavailable for this trip.', loading: 'Looking for the bus position…', updated: 'Updated', route: 'Line', selected: 'Selected journey', fullLine: 'Full line' },
+    no: { boarding: 'Påstigning', arrival: 'Ankomst', stop: 'Holdeplass', live: 'Rapportert posisjon', estimated: 'Estimert fra rutetabell', noPosition: 'Bussposisjon er ikke tilgjengelig for denne reisen.', loading: 'Søker etter bussens posisjon…', updated: 'Oppdatert', route: 'Linje', selected: 'Valgt reise', fullLine: 'Hele linjen' },
   }[language] ?? words.fr;
   const map = L.map(element, { scrollWheelZoom: false });
   const tiles = L.tileLayer(import.meta.env.VITE_MAP_TILES || 'https://tile.openstreetmap.org/{z}/{x}/{y}.png', {
@@ -53,6 +53,13 @@ export function drawMap(element, trip, status, language = 'fr') {
   });
   const bounds = L.latLngBounds();
   const rideLegs = trip.legs.filter((leg) => leg.ride);
+  const linePalette = ['#276b53', '#a85138', '#5367a6', '#865487', '#b27a12'];
+  const lineColors = new Map();
+  const colorForLeg = (leg) => {
+    const key = leg.line?.publicCode || leg.serviceJourney?.id || `line-${rideLegs.indexOf(leg)}`;
+    if (!lineColors.has(key)) lineColors.set(key, linePalette[lineColors.size % linePalette.length]);
+    return lineColors.get(key);
+  };
   const stopMarkers = new Set();
   const distance = (a, b) => {
     const radians = (value) => value * Math.PI / 180;
@@ -84,6 +91,16 @@ export function drawMap(element, trip, status, language = 'fr') {
     }
     return to;
   };
+  const routeSegmentBetween = (path, from, to) => {
+    if (path.length < 2) return [];
+    const nearestIndex = (point) => path.reduce((best, candidate, index) =>
+      distance(candidate, point) < distance(path[best], point) ? index : best, 0);
+    const startIndex = nearestIndex(from);
+    const endIndex = nearestIndex(to);
+    return startIndex <= endIndex
+      ? path.slice(startIndex, endIndex + 1)
+      : path.slice(endIndex, startIndex + 1).reverse();
+  };
   const estimateFromTimetable = (leg) => {
     const calls = leg.serviceJourneyEstimatedCalls ?? [];
     const ordered = calls.filter((call) => Number.isFinite(call.quay?.latitude) && Number.isFinite(call.quay?.longitude));
@@ -111,13 +128,13 @@ export function drawMap(element, trip, status, language = 'fr') {
     }
     return null;
   };
-  const addStop = (place, label) => {
+  const addStop = (place, label, color) => {
     if (!Number.isFinite(place?.latitude) || !Number.isFinite(place?.longitude)) return;
     const key = `${place.latitude.toFixed(5)},${place.longitude.toFixed(5)}`;
     if (stopMarkers.has(key)) return;
     stopMarkers.add(key);
     const marker = L.circleMarker([place.latitude, place.longitude], {
-      radius: 5, color: '#fffdf3', weight: 2, fillColor: '#276b53', fillOpacity: 1,
+      radius: 5, color: '#fffdf3', weight: 2, fillColor: color, fillOpacity: 1,
     }).addTo(map);
     marker.bindTooltip(escapeHtml(place.name || words.stop), { direction: 'top', offset: [0, -5] });
     marker.bindPopup(`<strong>${escapeHtml(place.name || words.stop)}</strong><br>${escapeHtml(label)}`);
@@ -127,25 +144,41 @@ export function drawMap(element, trip, status, language = 'fr') {
     const coordinates = (place) => [place.latitude, place.longitude];
     const start = coordinates(leg.fromPlace);
     const end = coordinates(leg.toPlace);
-    const path = leg.pointsOnLink?.points ? decodePath(leg.pointsOnLink.points) : [];
-    if (path.length > 1) {
-      const line = L.polyline(path, leg.ride
-        ? { color: '#276b53', weight: 5, opacity: 0.9 }
-        : { color: '#866400', weight: 4, dashArray: '5 8', opacity: 0.8 }).addTo(map);
+    const selectedPath = leg.pointsOnLink?.points ? decodePath(leg.pointsOnLink.points) : [];
+    const fullRoute = leg.ride && leg.serviceJourney?.pointsOnLink?.points
+      ? decodePath(leg.serviceJourney.pointsOnLink.points) : [];
+    const color = leg.ride ? colorForLeg(leg) : '#866400';
+    if (leg.ride && fullRoute.length > 1) {
+      const line = L.polyline(fullRoute, { color, weight: 3, dashArray: '3 7', opacity: 0.6 }).addTo(map);
+      line.bindTooltip(`${words.fullLine} ${leg.line?.publicCode || ''}`, { sticky: true });
+      bounds.extend(L.latLngBounds(fullRoute));
+    } else if (!leg.ride && selectedPath.length > 1) {
+      const line = L.polyline(selectedPath, { color, weight: 4, dashArray: '5 8', opacity: 0.85 }).addTo(map);
+      bounds.extend(line.getBounds());
+    }
+    let takenPath = selectedPath;
+    if (leg.ride && takenPath.length < 2 && fullRoute.length > 1) {
+      takenPath = routeSegmentBetween(fullRoute, start, end);
+    }
+    if (leg.ride && takenPath.length > 1) {
+      const line = L.polyline(takenPath, { color, weight: 7, opacity: 1, lineCap: 'round', lineJoin: 'round' }).addTo(map);
+      line.bindTooltip(`${words.selected} · ${leg.line?.publicCode || ''}`, { sticky: true });
       bounds.extend(line.getBounds());
     }
     if (Number.isFinite(start[0]) && Number.isFinite(start[1])) bounds.extend(start);
     if (Number.isFinite(end[0]) && Number.isFinite(end[1])) bounds.extend(end);
     if (leg.ride) {
-      const fullRoute = leg.serviceJourney?.pointsOnLink?.points ? decodePath(leg.serviceJourney.pointsOnLink.points) : [];
+      addStop(leg.fromPlace, words.boarding, color);
+      (leg.intermediateQuays ?? []).forEach((quay) => addStop(quay, words.stop, color));
+      addStop(leg.toPlace, words.arrival, color);
       if (fullRoute.length > 1) {
-        L.polyline(fullRoute, { color: '#276b53', weight: 3, opacity: 0.28 }).addTo(map);
-        bounds.extend(L.latLngBounds(fullRoute));
+        const lineDistance = (point) => Math.min(...fullRoute.map((coordinate) => distance(coordinate, point)));
+        (leg.serviceJourneyEstimatedCalls ?? []).forEach((call) => {
+          const point = call.quay;
+          if (Number.isFinite(point?.latitude) && Number.isFinite(point?.longitude)
+            && lineDistance([point.latitude, point.longitude]) < 120) addStop(point, words.stop, color);
+        });
       }
-      addStop(leg.fromPlace, words.boarding);
-      (leg.intermediateQuays ?? []).forEach((quay) => addStop(quay, words.stop));
-      addStop(leg.toPlace, words.arrival);
-      (leg.serviceJourneyEstimatedCalls ?? []).forEach((call) => addStop(call.quay, words.stop));
     }
   });
   const firstStop = rideLegs[0]?.fromPlace ?? trip.legs.at(-1)?.toPlace;
@@ -165,11 +198,12 @@ export function drawMap(element, trip, status, language = 'fr') {
       try { vehicles = await getVehiclePosition(leg, controller.signal); } catch { /* Use timetable fallback below. */ }
       const validVehicles = vehicles.filter((vehicle) =>
         Number.isFinite(vehicle.location?.latitude) && Number.isFinite(vehicle.location?.longitude));
-      if (validVehicles.length) return validVehicles;
+      if (validVehicles.length) return validVehicles.map((vehicle) => ({ ...vehicle, mapColor: colorForLeg(leg) }));
       const estimate = estimateFromTimetable(leg);
       return estimate ? [{
         location: estimate,
         line: leg.line,
+        mapColor: colorForLeg(leg),
         direction: leg.fromEstimatedCall?.destinationDisplay?.frontText,
         monitored: false,
         estimatedFromTimetable: true,
@@ -187,6 +221,7 @@ export function drawMap(element, trip, status, language = 'fr') {
         vehicles.forEach((vehicle) => {
           const line = vehicle.line?.publicCode || vehicle.line?.name || '';
           const location = [vehicle.location.latitude, vehicle.location.longitude];
+          const color = vehicle.mapColor || '#276b53';
           const freshness = vehicle.lastUpdated ? new Date(vehicle.lastUpdated).toLocaleTimeString(
             { fr: 'fr-FR', en: 'en-GB', no: 'nb-NO' }[language] ?? 'fr-FR',
             { timeZone: 'Europe/Oslo', hour: '2-digit', minute: '2-digit' },
@@ -194,7 +229,7 @@ export function drawMap(element, trip, status, language = 'fr') {
           const positionLabel = vehicle.estimatedFromTimetable || vehicle.monitored === false ? words.estimated : words.live;
           const icon = L.divIcon({
             className: 'bus-map-marker',
-            html: `<span class="bus-map-pin"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 16V6.5C5 4.5 7 3 12 3s7 1.5 7 3.5V16M5 10h14M7 16v2m10-2v2M8 20h.01M16 20h.01M5 16h14"/></svg>${line ? `<b>${escapeHtml(line)}</b>` : ''}</span>`,
+            html: `<span class="bus-map-pin" style="background:${color}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 16V6.5C5 4.5 7 3 12 3s7 1.5 7 3.5V16M5 10h14M7 16v2m10-2v2M8 20h.01M16 20h.01M5 16h14"/></svg>${line ? `<b style="color:${color}">${escapeHtml(line)}</b>` : ''}</span>`,
             iconSize: [42, 42], iconAnchor: [21, 21],
           });
           const marker = L.marker(location, { icon, zIndexOffset: 500 }).addTo(map);
