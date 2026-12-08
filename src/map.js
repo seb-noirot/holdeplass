@@ -39,7 +39,9 @@ export function drawMap(element, trip, status) {
     if (Date.now() - lastTileError > 2500) status.textContent = '';
   });
   const bounds = L.latLngBounds();
-  trip.legs.forEach((leg) => {
+  const firstRideIndex = trip.legs.findIndex((leg) => leg.ride);
+  const visibleLegs = trip.legs.slice(0, firstRideIndex < 0 ? undefined : firstRideIndex + 1);
+  visibleLegs.forEach((leg) => {
     const coordinates = (place) => [place.latitude, place.longitude];
     const start = coordinates(leg.fromPlace);
     const end = coordinates(leg.toPlace);
@@ -57,8 +59,9 @@ export function drawMap(element, trip, status) {
       L.circleMarker(start, { radius: 6, color: '#174637', fillColor: '#edc861', fillOpacity: 1 }).addTo(map).bindTooltip(label);
     }
   });
-  const end = trip.legs.at(-1).toPlace;
-  L.circleMarker([end.latitude, end.longitude], { radius: 7, color: '#17251f', fillColor: '#edc861', fillOpacity: 1 }).addTo(map);
+  const firstStop = firstRideIndex >= 0 ? trip.legs[firstRideIndex].fromPlace : trip.legs.at(-1).toPlace;
+  L.circleMarker([firstStop.latitude, firstStop.longitude], { radius: 8, color: '#17251f', fillColor: '#edc861', fillOpacity: 1 })
+    .addTo(map).bindTooltip(firstRideIndex >= 0 ? 'Premier arrêt · embarquement' : 'Destination');
   map.fitBounds(bounds, { maxZoom: 17, padding: [20, 20] });
   return () => map.remove();
 }
