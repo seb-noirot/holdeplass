@@ -18,9 +18,14 @@ const TRIP_QUERY = `
           fromPlace { name latitude longitude quay { id publicCode stopPlace { name } } }
           toPlace { name latitude longitude quay { id publicCode stopPlace { name } } }
           line { publicCode }
-          serviceJourney { id }
+          serviceJourney { id pointsOnLink { points } }
           serviceDate
           intermediateQuays { id name latitude longitude }
+          serviceJourneyEstimatedCalls {
+            stopPositionInPattern
+            aimedArrivalTime aimedDepartureTime expectedArrivalTime expectedDepartureTime
+            quay { id name latitude longitude }
+          }
           fromEstimatedCall { realtime destinationDisplay { frontText } }
           pointsOnLink { points }
         }
