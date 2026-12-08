@@ -91,12 +91,8 @@ summary::-webkit-details-marker { display: none; }
 .time-type.live { color: var(--green); font-weight: 720; }
 .time-type.live::before { display: inline-block; content: ''; width: 5px; height: 5px; margin: 0 5px 2px 0; background: #2d7e56; border-radius: 50%; }
 .trip[open] .trip-indicator svg { transform: rotate(180deg); }
-.quick-navigate { display: flex; align-items: center; gap: 9px; margin: 0 12px 10px; padding: 10px 12px; border: 1px solid #a9b8aa; border-radius: 9px; color: var(--green); background: #f2f4eb; text-decoration: none; }
-.quick-navigate > svg { flex: 0 0 auto; }
-.quick-navigate span { flex: 1; font-size: 13px; font-weight: 700; }
-.quick-navigate strong { display: block; font-size: 15px; }
-.quick-navigate small { flex: 0 0 auto; color: var(--muted); font-size: 11px; }
-.quick-navigate:hover { background: #e8eee3; }
+.stop-navigation { width: 32px; height: 32px; display: inline-grid; place-items: center; margin-left: auto; flex: 0 0 auto; border: 1px solid #c8cec1; border-radius: 8px; color: var(--green); background: #f5f5ed; text-decoration: none; }
+.stop-navigation:hover { background: #e8eee3; }
 .trip-detail { border-top: 1px solid var(--line); padding: 10px 14px 15px; }
 .trip-detail ol { padding: 0; margin: 0 0 12px; list-style: none; }
 .trip-detail li { position: relative; display: flex; align-items: center; gap: 9px; min-height: 53px; padding: 4px 0; }

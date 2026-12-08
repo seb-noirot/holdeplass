@@ -339,14 +339,13 @@ function tripCard(trip, index) {
           <small>${first ? 'Départ · Arrivée' : `${minutes(trip.duration)} min de marche`}${dayNote ? ' · ' + escape(dayNote) : ''}</small>
         </div>
       </div>
-      <p class="stop">${first ? `${icon('pin', 17)} <span>${escape(boardName(first.fromPlace))}</span>` : `${icon('pin', 17)} <span>${escape(destination.name)}</span>`}</p>
+      <p class="stop">${first ? `${icon('pin', 17)} <span>${escape(boardName(first.fromPlace))}</span><a class="stop-navigation" target="_blank" rel="noopener noreferrer" aria-label="${escape(t('walkToFirstStop'))} ${escape(boardingStop)} · ${escape(t('navigationTitle'))}" title="${escape(t('walkToFirstStop'))}" href="${boardingNavigation}">${icon('arrow', 18)}</a>` : `${icon('pin', 17)} <span>${escape(destination.name)}</span>`}</p>
       <div class="trip-meta">
         <span>${first ? `<b data-leave="${escape(trip.expectedStartTime)}">${leave ? `Partir dans ${leave} min` : t('now')}</b><span class="separator">·</span>${formatWalk(access)}` : 'Départ à ton rythme'}
           ${transferCount > 0 ? `<span class="separator">·</span>${transferCount} corr.` : ''}
         </span>
         <span class="trip-indicator">${first ? `<span class="time-type ${live ? 'live' : ''}">${live ? t('realtime') : t('scheduled')}</span>` : ''}${icon('down', 16)}</span>
       </div>
-      ${first ? `<a class="quick-navigate" target="_blank" rel="noopener noreferrer" href="${boardingNavigation}">${icon('arrow', 17)}<span>${escape(t('walkToFirstStop'))}<strong>${escape(boardingStop)}</strong></span><small>${escape(t('navigationTitle'))}</small></a>` : ''}
     </summary>
     <div class="trip-detail"><ol>${tripSteps(trip)}</ol>
       <button class="chip map-button" data-map="${index}">${icon('map', 18)} ${escape(t('mapButton'))}</button>
@@ -370,7 +369,7 @@ function renderTrips(trips) {
   renderedTrips = trips;
   $('trips').innerHTML = trips.map(tripCard).join('');
   $('trips').querySelectorAll('details').forEach((node, index) => {
-    node.querySelector('.quick-navigate')?.addEventListener('click', (event) => event.stopPropagation());
+    node.querySelector('.stop-navigation')?.addEventListener('click', (event) => event.stopPropagation());
     node.ontoggle = () => {
       if (!node.isConnected) return;
       const key = tripKey(trips[index]);
