@@ -127,6 +127,15 @@ dialog::backdrop { background: #17251f99; }
 .primary { border: 0; border-radius: 8px; background: var(--green); color: #fffdf3; padding: 10px 17px; min-height: 44px; font-weight: 720; }
 .text-button.danger { color: #9a332a; }
 #map { height: min(51dvh, 400px); min-height: 230px; border-radius: 10px; background: #e4e9df; }
+.map-legend { display: flex; flex-wrap: wrap; gap: 8px 14px; margin: 10px 2px 3px; color: var(--muted); font-size: 12px; }
+.map-legend span { display: inline-flex; align-items: center; gap: 6px; }
+.map-legend i { display: inline-block; width: 18px; height: 4px; border-radius: 3px; background: #276b53; }
+.map-legend .legend-walk { background: repeating-linear-gradient(90deg, #866400 0 4px, transparent 4px 7px); }
+.map-legend .legend-stop { width: 10px; height: 10px; border: 2px solid #fffdf3; border-radius: 50%; background: #276b53; box-shadow: 0 0 0 1px #276b53; }
+.bus-map-marker { background: transparent; border: 0; }
+.bus-map-pin { position: relative; display: flex; align-items: center; justify-content: center; width: 34px; height: 34px; margin: 4px; border: 2px solid #fffdf3; border-radius: 50%; background: #276b53; color: #fffdf3; box-shadow: 0 1px 5px #17251f66; }
+.bus-map-pin svg { width: 19px; height: 19px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+.bus-map-pin b { position: absolute; right: -10px; bottom: -3px; min-width: 19px; padding: 1px 3px; border: 1px solid #fffdf3; border-radius: 7px; background: #edc861; color: #17251f; font-size: 10px; line-height: 12px; text-align: center; box-shadow: 0 1px 3px #17251f55; }
 @media (max-width: 480px) {
   .top-inner, main { width: calc(100% - 28px); }
   .top-inner { min-height: 59px; }

@@ -18,6 +18,9 @@ const TRIP_QUERY = `
           fromPlace { name latitude longitude quay { id publicCode stopPlace { name } } }
           toPlace { name latitude longitude quay { id publicCode stopPlace { name } } }
           line { publicCode }
+          serviceJourney { id }
+          serviceDate
+          intermediateQuays { id name latitude longitude }
           fromEstimatedCall { realtime destinationDisplay { frontText } }
           pointsOnLink { points }
         }
@@ -70,4 +73,32 @@ export async function findTrips(origin, destination, signal) {
     const departure = (trip) => (trip.legs.find((leg) => leg.ride)?.expectedStartTime ?? trip.expectedStartTime);
     return Date.parse(departure(a)) - Date.parse(departure(b)) || Date.parse(a.expectedEndTime) - Date.parse(b.expectedEndTime);
   });
+}
+
+const VEHICLE_QUERY = `
+  query VehiclePositions($serviceJourneyId: String, $date: String, $codespaceId: String, $lineRef: String) {
+    vehicles(serviceJourneyId: $serviceJourneyId, date: $date, codespaceId: $codespaceId, lineRef: $lineRef, maxDataAge: "PT5M") {
+      direction serviceJourney { id date } line { publicCode name }
+      location { latitude longitude }
+      lastUpdated monitored delay bearing
+    }
+  }
+`;
+
+export async function getVehiclePosition(leg, signal) {
+  if (!leg?.serviceJourney?.id) return [];
+  const { data } = await request('/realtime/v2/vehicles/graphql', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({
+      query: VEHICLE_QUERY,
+      variables: {
+        serviceJourneyId: leg.serviceJourney.id,
+        date: leg.serviceDate ?? undefined,
+        codespaceId: 'ATB',
+        lineRef: undefined,
+      },
+    }),
+  }, signal);
+  return data?.vehicles ?? [];
 }
